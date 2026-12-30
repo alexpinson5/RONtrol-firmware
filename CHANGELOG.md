@@ -7,6 +7,16 @@ Buildbotics CNC Controller Firmware Changelog
     keeps its pin.  A new ``input-tool-probe`` is for a fixed tool setter.
     Both firmware images and the controller software must be updated
     together.
+  - Toolsetter: M137 measures the active tool on the tool setter and stores
+    its length from the spindle nose reference (like G37), M138 moves over
+    the setter (like G37.1).  M139, or Measure spindle nose on the Probing
+    page, measures the empty spindle and stores that reference.  Set them up
+    on Probing, Toolsetter Configuration.  All work inside the tool-change
+    GCode.  Until the toolsetter is enabled, these codes stop the program.
+    M137 and M139 leave the spindle and coolant off and the feed at the latch
+    speed.
+    All three stop the program unless X, Y and Z are homed.  M137 and M139
+    also need an input mapped to the tool setter and not already triggered.
   - SD card image: the clock now sets itself from the network on a Pi 3 on a
     wired connection.  The Pi 3's Ethernet port is on USB and was named like
     a USB Wi-Fi adapter, so the network was never seen as up and time sync

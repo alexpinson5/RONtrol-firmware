@@ -408,6 +408,81 @@ M0 M6 (MSG, Change tool)
 M2
 ```
 
+## toolsetter
+### toolsetter-enabled
+**Type:** boolean  
+
+Allow M137 (measure the active tool), M138 (move to the toolsetter) and M139 (measure the spindle nose).  While off, these codes stop the program.
+
+### toolsetter-x
+**Type:** number  
+**Units:** mm or in  
+**Minimum:** ``-10000``  
+**Maximum:** ``10000``  
+
+Machine X of the toolsetter's center.
+
+### toolsetter-y
+**Type:** number  
+**Units:** mm or in  
+**Minimum:** ``-10000``  
+**Maximum:** ``10000``  
+
+Machine Y of the toolsetter's center.
+
+### toolsetter-safe-z
+**Type:** number  
+**Units:** mm or in  
+**Minimum:** ``-10000``  
+**Maximum:** ``10000``  
+
+Machine Z to rise to before moving over the toolsetter, and to return to after measuring.  High enough that the longest tool clears the setter and any fixtures.
+
+### toolsetter-max-travel
+**Type:** number  
+**Units:** mm or in  
+**Minimum:** ``1``  
+**Maximum:** ``1000``  
+**Default:** ``50``  
+
+How far below the safe Z to search for the setter with a tool before giving up with an error.
+
+### toolsetter-nose-travel
+**Type:** number  
+**Units:** mm or in  
+**Minimum:** ``1``  
+**Maximum:** ``1000``  
+**Default:** ``100``  
+
+How far below the safe Z to search for the setter with the bare spindle nose.  Usually more than max-travel, because the nose is higher than the end of any tool.
+
+### toolsetter-seek-velocity
+**Type:** number  
+**Units:** m/min or IPM  
+**Minimum:** ``0.01``  
+**Maximum:** ``5``  
+**Default:** ``0.3``  
+
+Speed of the first, fast search for the setter.
+
+### toolsetter-latch-velocity
+**Type:** number  
+**Units:** m/min or IPM  
+**Minimum:** ``0.001``  
+**Maximum:** ``1``  
+**Default:** ``0.03``  
+
+Speed of the slower, more accurate second touch.
+
+### toolsetter-latch-backoff
+**Type:** number  
+**Units:** mm or in  
+**Minimum:** ``0.1``  
+**Maximum:** ``20``  
+**Default:** ``2``  
+
+How far to back off after the first touch before the second.  More than the setter's switching travel.
+
 ## network
 ### cors-origins
 **Type:** string  

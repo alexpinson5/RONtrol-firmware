@@ -153,6 +153,74 @@ properties:
     default: |-
       (Runs on M2 or M30, program end)
       M2
+  toolsetter-enabled:
+    type: boolean
+    default: false
+    description: >-
+      Allow M137 (measure the active tool), M138 (move to the toolsetter) and M139
+      (measure the spindle nose).  While off, these codes stop the program.
+  toolsetter-x:
+    type: number
+    default: 0
+    minimum: -10000
+    maximum: 10000
+    description: >-
+      Machine X of the toolsetter's center. Units mm or in.
+  toolsetter-y:
+    type: number
+    default: 0
+    minimum: -10000
+    maximum: 10000
+    description: >-
+      Machine Y of the toolsetter's center. Units mm or in.
+  toolsetter-safe-z:
+    type: number
+    default: 0
+    minimum: -10000
+    maximum: 10000
+    description: >-
+      Machine Z to rise to before moving over the toolsetter, and to return to after
+      measuring.  High enough that the longest tool clears the setter and any fixtures.
+      Units mm or in.
+  toolsetter-max-travel:
+    type: number
+    default: 50
+    minimum: 1
+    maximum: 1000
+    description: >-
+      How far below the safe Z to search for the setter with a tool before giving
+      up with an error. Units mm or in.
+  toolsetter-nose-travel:
+    type: number
+    default: 100
+    minimum: 1
+    maximum: 1000
+    description: >-
+      How far below the safe Z to search for the setter with the bare spindle nose.  Usually
+      more than max-travel, because the nose is higher than the end of any tool. Units
+      mm or in.
+  toolsetter-seek-velocity:
+    type: number
+    default: 0.3
+    minimum: 0.01
+    maximum: 5
+    description: >-
+      Speed of the first, fast search for the setter. Units m/min or IPM.
+  toolsetter-latch-velocity:
+    type: number
+    default: 0.03
+    minimum: 0.001
+    maximum: 1
+    description: >-
+      Speed of the slower, more accurate second touch. Units m/min or IPM.
+  toolsetter-latch-backoff:
+    type: number
+    default: 2
+    minimum: 0.1
+    maximum: 20
+    description: >-
+      How far to back off after the first touch before the second.  More than the
+      setter's switching travel. Units mm or in.
   cors-origins:
     type: string
     default: ''
