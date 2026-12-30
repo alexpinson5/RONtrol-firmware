@@ -30,14 +30,22 @@
 module.exports = {
   replace: true,
   template: '#templated-input-template',
-  props: ['name', 'model', 'template'],
+  // `imperial` overrides the units from Settings when given
+  props: ['name', 'model', 'template', 'imperial'],
 
 
   data() {return {view: ''}},
 
 
   computed: {
-    metric() {return this.$root.metric()},
+    metric() {
+      if (typeof this.imperial != 'undefined') return !this.imperial
+      return this.$root.metric()
+    },
+
+
+    min() {return this.limit(this.template.min)},
+    max() {return this.limit(this.template.max)},
 
 
     _view() {
@@ -72,6 +80,10 @@ module.exports = {
 
 
     view() {
+      // Only store edits, not the rounded value shown, or changing units would
+      // alter the model
+      if (this.view === this._view) return
+
       if (this.template.scale && !this.metric)
         this.model = this.view * this.template.scale
       else this.model = this.view
@@ -83,6 +95,14 @@ module.exports = {
 
 
   methods: {
+    // Template limits are metric
+    limit(value) {
+      if (typeof value == 'undefined' || !this.template.scale || this.metric)
+        return value
+      return value / this.template.scale
+    },
+
+
     change() {this.$dispatch('input-changed')}
   }
 }

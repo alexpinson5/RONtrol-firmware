@@ -32,6 +32,7 @@ import time
 from collections import deque
 
 from . import Cmd
+from . import Toolsetter
 from .CommandQueue import *
 from .OffsetTable import WORK_AXES
 
@@ -69,6 +70,12 @@ class Planner():
         self.end_callbacks = deque()
         self.planner       = None
         self.where         = ''
+
+        # Toolsetter state, see Toolsetter.py
+        self.seek_tool_probe     = False # Plan time: G38.2 watches tool probe
+        self.toolsetter_probed   = False # Plan time: has touched the setter
+        self.planned_homed       = {}    # Plan time: axis -> homed
+        self.toolsetter_refusals = {}    # M code number -> reason
 
         ctrl.state.add_listener(self._update)
 
@@ -121,13 +128,21 @@ class Planner():
             program_start = config.get('program-start')
             if program_start: cfg['program-start'] = program_start
 
-        overrides = {}
+        # M137 to M139, also written into the other overrides because CAMotics
+        # does not run an override from inside another
+        settings  = Toolsetter.Settings.from_config(config)
+        reference = self.ctrl.offsets.tool_reference
+        toolsetter = Toolsetter.overrides(settings, reference)
+        self.toolsetter_refusals = Toolsetter.refusals(settings, reference)
+        overrides = dict(toolsetter)
 
         tool_change = config.get('tool-change')
-        if tool_change: overrides['M6'] = tool_change
+        if tool_change:
+            overrides['M6'] = Toolsetter.expand(tool_change, toolsetter)
 
         program_end = config.get('program-end')
         if program_end:
+            program_end = Toolsetter.expand(program_end, toolsetter)
             overrides['M2'] = program_end
             overrides['M30'] = program_end
 
@@ -264,6 +279,8 @@ class Planner():
                 self._save_offsets()
                 return
 
+            self._toolsetter_set(name, value)
+
             if name in ['line', 'tool']: self._enqueue_set_cmd(id, name, value)
 
             if name == 'speed':
@@ -282,6 +299,7 @@ class Planner():
                 if name[2:] == '_home': return Cmd.set_axis(name[1], value)
 
                 if name[2:] == '_homed':
+                    self.planned_homed[name[1]] = bool(value)
                     motor = self.ctrl.state.find_motor(name[1])
                     if motor is not None:
                         return Cmd.set_sync('%dh' % motor, value)
@@ -302,7 +320,9 @@ class Planner():
 
         if type == 'seek':
             state = self.ctrl.state
-            sw = state.get_switch_id(block['switch'])
+            switch = block['switch']
+            if self.seek_tool_probe and switch == 'probe': switch = 'tool-probe'
+            sw = state.get_switch_id(switch)
             sw2 = state.get_square_switch_id(block['switch'])
             return Cmd.seek(sw, block['active'], block['error'], sw2)
 
@@ -311,6 +331,70 @@ class Planner():
             return '' # Blank command still sends command id
 
         raise Exception('Unknown planner command "%s"' % type)
+
+
+    def _toolsetter_set(self, name, value):
+        '''Act on the toolsetter GCode's named parameters at plan time, before
+        the moves that follow them are planned.  Raising stops the program.'''
+        if name == Toolsetter.REFUSED:
+            number = int(value)
+            reason = self.toolsetter_refusals.get(number,
+                                                  'The toolsetter cannot run.')
+            raise RuntimeError('M%d: %s' % (number, reason))
+
+        if name == Toolsetter.TOOL_CHECK and not 1 <= value <= 99:
+            raise RuntimeError('%s: No active tool to measure.  Load one with '
+                               'T<number> M6 first.' % Toolsetter.MEASURE_CODE)
+
+        if name == Toolsetter.CHECK: self._check_toolsetter(int(value))
+        if name == Toolsetter.TOUCH: self._check_touch(value)
+
+        if name == Toolsetter.SEEK_FLAG:
+            self.seek_tool_probe = bool(value)
+            self.toolsetter_probed = True
+
+        if name == Toolsetter.NOSE_RESULT: self._save_tool_reference(value)
+
+
+    def _check_toolsetter(self, code: int) -> None:
+        '''Stop M137 to M139 before they move if the machine position is
+        unknown, and M137 and M139 also if they could not measure.  An
+        unmapped input would never stop the tool, and a setter that already
+        reads triggered would "find" it at safe Z.'''
+        state = self.ctrl.state
+
+        # Homing earlier in the program may be planned but not yet done
+        for axis in 'xyz':
+            if not self.planned_homed.get(axis, state.is_axis_homed(axis)):
+                raise RuntimeError('M%d: Home X, Y and Z first.' % code)
+
+        if code == 138: return # Only moves, does not use the setter
+
+        probe = state.get('tw')
+        if probe not in (0, 1):
+            raise RuntimeError('M%d: No input is mapped to the toolsetter.  '
+                               'See Settings, I/O.' % code)
+
+        # After a planned touch the tool may still be on the setter, leave it
+        # to _check_touch()
+        if probe == 1 and not self.toolsetter_probed:
+            raise RuntimeError('M%d: The toolsetter is already triggered.' %
+                               code)
+
+
+    def _check_touch(self, height: float) -> None:
+        'Stop if the fast touch, height mm above safe Z, was at safe Z.'
+        if -Toolsetter.MIN_TOUCH_DROP < height:
+            raise RuntimeError('The toolsetter was already triggered at safe '
+                               'Z, nothing was measured.')
+
+
+    def _save_tool_reference(self, mm: float) -> None:
+        'Raises, stopping the program, if the reference could not be saved.'
+        offsets = self.ctrl.offsets
+        offsets.set_tool_reference(mm)
+        offsets.save()
+        self._publish_offsets()
 
 
     def _encode(self, block):
@@ -410,6 +494,9 @@ class Planner():
 
     def _end_program(self, msg = None, end_all = False):
         self.ctrl.state.set('active_program', None)
+        self.seek_tool_probe = False
+        self.toolsetter_probed = False
+        self.planned_homed = {}
 
         if end_all:
             while len(self.end_callbacks):
