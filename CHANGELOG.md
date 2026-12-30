@@ -1,7 +1,7 @@
 Buildbotics CNC Controller Firmware Changelog
 =============================================
 
-## Unreleased
+## v3.1.0
   - Two probe inputs.  The existing probe input is now
     ``input-spindle-probe``, still used by G38.2-G38.5, and a saved config
     keeps its pin.  A new ``input-tool-probe`` is for a fixed tool setter.
@@ -17,6 +17,12 @@ Buildbotics CNC Controller Firmware Changelog
     speed.
     All three stop the program unless X, Y and Z are homed.  M137 and M139
     also need an input mapped to the tool setter and not already triggered.
+  - The Probing page has tabs for Probing Routines, Toolsetter Configuration
+    and Spindle Probe Configuration.  Only Toolsetter Configuration works so
+    far; the other two are placeholders.
+  - Changing the display units no longer writes rounded values back to the
+    settings, and a setting's minimum and maximum are now converted to the
+    displayed units.
   - SD card image: the clock now sets itself from the network on a Pi 3 on a
     wired connection.  The Pi 3's Ethernet port is on USB and was named like
     a USB Wi-Fi adapter, so the network was never seen as up and time sync
