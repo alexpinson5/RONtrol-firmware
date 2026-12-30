@@ -43,6 +43,7 @@
 #include "exec.h"
 #include "state.h"
 #include "seek.h"
+#include "spindle.h"
 #include "emu.h"
 
 #include <avr/wdt.h>
@@ -91,6 +92,7 @@ int main(int argc, char *argv[]) {
     state_callback();             // manage state
     command_callback();           // process next command
     modbus_callback();            // handle modbus events
+    spindle_callback();           // detect spindle faults
     input_callback();             // handle digital input
     report_callback();            // report changes
   }

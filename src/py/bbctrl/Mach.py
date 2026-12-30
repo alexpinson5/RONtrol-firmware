@@ -141,6 +141,19 @@ class Mach(Comm):
                 self.mlog.error(pr)
                 self.stop()
 
+            # Not resumable, see _is_paused().  The cutter may be stopped in
+            # the material.  Hold position until the user presses stop.
+            if pr in ('Spindle stopped unexpectedly',
+                      'Spindle connection lost'):
+                msg = pr + '.  '
+                if pr == 'Spindle connection lost':
+                    msg += ('The spindle may still be turning, the '
+                            'controller cannot stop it.  ')
+
+                self.mlog.error(msg + 'The program is held and cannot be '
+                                'resumed.  Press stop, then move the tool '
+                                'clear before restarting.')
+
 
     def _unpause(self):
         pause_reason = self._get_pause_reason()

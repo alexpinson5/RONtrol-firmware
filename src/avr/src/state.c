@@ -78,6 +78,9 @@ PGM_P state_get_hold_reason_pgmstr(hold_reason_t reason) {
   case HOLD_REASON_SWITCH_NOT_FOUND: return PSTR("Switch not found");
   case HOLD_REASON_SWITCH_NO_ERROR:  return PSTR("Switch no error");
   case HOLD_REASON_SQUARE_LIMIT:     return PSTR("Squaring limit exceeded");
+  case HOLD_REASON_SPINDLE_STOPPED:
+    return PSTR("Spindle stopped unexpectedly");
+  case HOLD_REASON_SPINDLE_LINK:     return PSTR("Spindle connection lost");
   }
 
   return PSTR("INVALID");
@@ -121,6 +124,19 @@ void state_square_hold() {
 }
 
 
+static void _set_spindle_hold_reason() {
+  _set_hold_reason(spindle_get_fault() == SPINDLE_FAULT_LINK ?
+                   HOLD_REASON_SPINDLE_LINK : HOLD_REASON_SPINDLE_STOPPED);
+}
+
+
+/// Stop because the spindle quit
+void state_spindle_hold() {
+  _set_spindle_hold_reason();
+  if (state_get() == STATE_RUNNING) _set_state(STATE_STOPPING);
+}
+
+
 static void _stop() {
   _set_hold_reason(HOLD_REASON_USER_STOP);
 
@@ -146,6 +162,11 @@ static void _stop() {
 
 
 void state_holding() {
+  // A seek ending while the machine slows down replaces the hold reason, and
+  // some of those resume automatically.  Never resume with a failed spindle.
+  if (spindle_get_fault() && s.hold_reason != HOLD_REASON_USER_STOP)
+    _set_spindle_hold_reason();
+
   _set_state(STATE_HOLDING);
   if (s.hold_reason == HOLD_REASON_USER_STOP) _stop();
 }

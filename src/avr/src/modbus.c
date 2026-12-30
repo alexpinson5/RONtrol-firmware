@@ -78,6 +78,7 @@ static struct {
   bool response_ready;
   bool transmit_complete;
   bool busy;
+  bool failed; // All retries timed out and no valid response since
 } state = {0};
 
 
@@ -202,6 +203,7 @@ static void _handle_response() {
   state.last_read = rtc_get_time(); // Set delay timer
   state.retry = 0;                  // Reset retry counter
   state.status = MODBUS_OK;
+  state.failed = false;
   state.busy = false;
 
   _notify(state.response[1], state.response_length - 4, state.response + 2);
@@ -246,7 +248,8 @@ ISR(RS485_RXC_vect) {
 
 
 static void _read_cb(uint8_t func, uint8_t bytes, const uint8_t *data) {
-  if (func == MODBUS_READ_OUTPUT_REG && data[0] == bytes - 1) {
+  // No data after a timeout
+  if (data && func == MODBUS_READ_OUTPUT_REG && data[0] == bytes - 1) {
     if (state.rw_cb)
       for (uint8_t i = 0; i < bytes >> 1; i++)
         state.rw_cb(true, state.addr + i, _read_word(data + i * 2 + 1, false));
@@ -318,6 +321,7 @@ static void _timeout() {
   if (state.status == MODBUS_OK || state.status == MODBUS_DISCONNECTED)
     state.status = MODBUS_TIMEDOUT;
 
+  state.failed = true;
   _reset();
   _notify(state.command[1], 0, 0);
 }
@@ -361,6 +365,7 @@ void modbus_deinit() {
 
 
 bool modbus_busy() {return state.busy;}
+bool modbus_failed() {return state.failed;}
 
 
 static void _start_write() {

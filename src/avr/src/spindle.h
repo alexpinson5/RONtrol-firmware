@@ -69,6 +69,13 @@ typedef enum {
 } spindle_type_t;
 
 
+typedef enum {
+  SPINDLE_FAULT_NONE,
+  SPINDLE_FAULT_STOPPED, // Not turning although commanded to
+  SPINDLE_FAULT_LINK,    // No response from the VFD
+} spindle_fault_t;
+
+
 typedef void (*deinit_cb_t)();
 
 
@@ -80,3 +87,5 @@ void spindle_load_power_updates(power_update_t updates[], float minD,
 void spindle_update(const power_update_t &update);
 void spindle_update_speed();
 void spindle_idle();
+spindle_fault_t spindle_get_fault();
+void spindle_callback();

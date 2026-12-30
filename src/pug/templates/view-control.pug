@@ -203,7 +203,7 @@ script#view-control-template(type="text/x-template")
 
           bbutton.cycle.button-success(v-show="is_holding",
             title="Resume the program.", @click="unpause", icon="play",
-            text="Cycle Start")
+            text="Cycle Start", :disabled="spindle_fault")
 
           .run-options
             bbutton(title="Not supported by the controller yet.",

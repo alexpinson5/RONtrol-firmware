@@ -183,6 +183,17 @@ enum {
 #define VFD_QUERY_DELAY          100 // ms
 
 
+// Spindle fault detection, VFDs only
+#define SPINDLE_STOPPED_TIMEOUT  2000 // ms. stopped this long is a fault
+// The Huanyang's speed readings are in known units.  Other VFDs may report
+// speed in different units than their max frequency, so for them only a nearly
+// stopped spindle counts.
+#define SPINDLE_HY_MIN_RATIO     0.5
+#define SPINDLE_VFD_MIN_RATIO    0.05
+// One register a VFD does not answer looks like a brief link failure.
+#define SPINDLE_VFD_LINK_TIMEOUT 500 // ms
+
+
 // Serial settings
 #define SERIAL_BAUD              USART_BAUD_230400 // 115200
 #define SERIAL_PORT              USARTC0
