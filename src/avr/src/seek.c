@@ -214,7 +214,7 @@ void seek_cancel() {_done();}
 
 io_function_t _decode_id(int8_t id) {
   switch (id) {
-  case 1:  return INPUT_PROBE;
+  case 1:  return INPUT_SPINDLE_PROBE;
   case 2:  return INPUT_MOTOR_0_MIN;
   case 3:  return INPUT_MOTOR_0_MAX;
   case 4:  return INPUT_MOTOR_1_MIN;
@@ -227,6 +227,7 @@ io_function_t _decode_id(int8_t id) {
   case 11: return INPUT_STALL_1;
   case 12: return INPUT_STALL_2;
   case 13: return INPUT_STALL_3;
+  case 14: return INPUT_TOOL_PROBE;
   default: return IO_DISABLED;
   }
 }

@@ -11,6 +11,7 @@ controller would send to the firmware.
 
 import json
 import os
+import re
 
 import pytest
 
@@ -192,6 +193,38 @@ def test_current_version_upgrade_is_a_no_op(config):
     assert json.dumps(data, sort_keys = True) == before
 
 
+def _pins_with(config_data, function):
+    return [pin for pin in config_data['io-map'] if pin['function'] == function]
+
+
+def test_saved_probe_pin_is_kept_as_spindle_probe(config):
+    data = config.load()
+    probe = _pins_with(data, 'input-spindle-probe')[0]
+    probe['function'] = 'input-probe'      # name before the rename
+    probe['mode'] = 'normally-closed'
+    config.save(data)
+
+    loaded = config.load()
+    assert _pins_with(loaded, 'input-probe') == []
+    assert _pins_with(loaded, 'input-spindle-probe') == [
+        {'function': 'input-spindle-probe', 'mode': 'normally-closed'}]
+
+
+def test_pre_io_map_probe_switch_upgrades_to_spindle_probe(config):
+    old = {'version': '1.0.1', 'motors': [],
+           'switches': {'probe': 'normally-closed'}, 'outputs': {},
+           'tool': {}}
+
+    config.upgrade(old)
+
+    assert _pins_with(old, 'input-spindle-probe') == [
+        {'function': 'input-spindle-probe', 'mode': 'normally-closed'}]
+
+
+def test_tool_probe_is_unmapped_by_default(config):
+    assert _pins_with(config.load(), 'input-tool-probe') == []
+
+
 # --- AVR variable codes -----------------------------------------------------
 
 def test_save_sends_motor_codes_to_state(config):
@@ -213,3 +246,28 @@ def test_save_encodes_enum_and_bool_codes_as_integers(config):
     assert codes['0ho'] == 1   # enum index of switch-min
     assert codes['0sq'] == 1   # bool as int
     assert codes['0qe'] == 10  # max-square-error default
+
+
+# --- template / firmware agreement ------------------------------------------
+
+IO_H_PATH = os.path.join(os.path.dirname(__file__), '..', 'src', 'avr', 'src',
+                         'io.h')
+
+
+def _avr_mappable_functions():
+    '''io_function_t names from io.h, up to the hard wired functions.'''
+    with open(IO_H_PATH, encoding = 'utf-8') as f: text = f.read()
+
+    body = text[text.index('typedef enum {'):text.index('// Hard wired')]
+    body = re.sub(r'//[^\n]*', '', body[len('typedef enum {'):])
+    return [name.strip() for name in body.split(',') if name.strip()]
+
+
+def test_io_functions_match_firmware_enum_order(config):
+    # Config sends a function as its index in this list; the AVR reads that
+    # index as an io_function_t, so the two must agree position by position
+    values = config.template['io-map']['template']['function']['values']
+    expected = ['IO_DISABLED'] + [v.upper().replace('-', '_')
+                                  for v in values[1:]]
+
+    assert _avr_mappable_functions() == expected

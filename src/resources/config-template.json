@@ -453,7 +453,7 @@
       {"function": "output-tool-direction", "mode": "lo-hi"},
       {"function": "analog-1"},
       {"function": "output-fault",          "mode": "lo-hi"},
-      {"function": "input-probe",           "mode": "normally-open"},
+      {"function": "input-spindle-probe",   "mode": "normally-open"},
       {"function": "input-estop",           "mode": "normally-open"},
       {"function": "analog-0"}
     ],
@@ -466,16 +466,17 @@
           "input-motor-3-max", "input-motor-0-min", "input-motor-1-min",
           "input-motor-2-min", "input-motor-3-min",
           "input-0", "input-1", "input-2", "input-3",
-          "input-estop", "input-probe",
+          "input-estop", "input-spindle-probe",
           "output-0", "output-1", "output-2", "output-3",
           "output-mist", "output-flood", "output-fault",
           "output-tool-enable", "output-tool-direction",
-          "analog-0", "analog-1", "analog-2", "analog-3"
+          "analog-0", "analog-1", "analog-2", "analog-3",
+          "input-tool-probe"
         ],
         "codes": [
           null, "0xw", "1xw", "2xw", "3xw", "0lw", "1lw", "2lw", "3lw",
           "0w", "1w", "2w", "3w", "ew", "pw", "0oa", "1oa", "2oa", "3oa",
-          "Moa", "Foa", "foa", "eoa", "doa", "0ai", "1ai", "2ai", "3ai"
+          "Moa", "Foa", "foa", "eoa", "doa", "0ai", "1ai", "2ai", "3ai", "tw"
         ],
         "default": "disabled",
         "code": "io"
@@ -523,6 +524,94 @@
     "program-end": {
       "type": "text",
       "default": "(Runs on M2 or M30, program end)\nM2"
+    }
+  },
+
+  "toolsetter": {
+    "toolsetter-enabled": {
+      "type": "bool",
+      "default": false,
+      "help": "Allow M137 (measure the active tool), M138 (move to the toolsetter) and M139 (measure the spindle nose).  While off, these codes stop the program."
+    },
+    "toolsetter-x": {
+      "type": "float",
+      "min": -10000,
+      "max": 10000,
+      "unit": "mm",
+      "iunit": "in",
+      "scale": 25.4,
+      "default": 0,
+      "help": "Machine X of the toolsetter's center."
+    },
+    "toolsetter-y": {
+      "type": "float",
+      "min": -10000,
+      "max": 10000,
+      "unit": "mm",
+      "iunit": "in",
+      "scale": 25.4,
+      "default": 0,
+      "help": "Machine Y of the toolsetter's center."
+    },
+    "toolsetter-safe-z": {
+      "type": "float",
+      "min": -10000,
+      "max": 10000,
+      "unit": "mm",
+      "iunit": "in",
+      "scale": 25.4,
+      "default": 0,
+      "help": "Machine Z to rise to before moving over the toolsetter, and to return to after measuring.  High enough that the longest tool clears the setter and any fixtures."
+    },
+    "toolsetter-max-travel": {
+      "type": "float",
+      "min": 1,
+      "max": 1000,
+      "unit": "mm",
+      "iunit": "in",
+      "scale": 25.4,
+      "default": 50,
+      "help": "How far below the safe Z to search for the setter with a tool before giving up with an error."
+    },
+    "toolsetter-nose-travel": {
+      "type": "float",
+      "min": 1,
+      "max": 1000,
+      "unit": "mm",
+      "iunit": "in",
+      "scale": 25.4,
+      "default": 100,
+      "help": "How far below the safe Z to search for the setter with the bare spindle nose.  Usually more than max-travel, because the nose is higher than the end of any tool."
+    },
+    "toolsetter-seek-velocity": {
+      "type": "float",
+      "min": 0.01,
+      "max": 5,
+      "unit": "m/min",
+      "iunit": "IPM",
+      "scale": 0.0254,
+      "default": 0.3,
+      "help": "Speed of the first, fast search for the setter."
+    },
+    "toolsetter-latch-velocity": {
+      "type": "float",
+      "min": 0.001,
+      "max": 1,
+      "unit": "m/min",
+      "iunit": "IPM",
+      "scale": 0.0254,
+      "default": 0.03,
+      "help": "Speed of the slower, more accurate second touch."
+    },
+    "toolsetter-latch-backoff": {
+      "type": "float",
+      "min": 0.1,
+      "max": 20,
+      "unit": "mm",
+      "iunit": "in",
+      "scale": 25.4,
+      "default": 2,
+      "help": "How far to back off after the first touch before the second.  More than the setter's switching travel."
     }
   },
 

@@ -140,7 +140,8 @@ static io_function_t _input_to_function(int id) {
   case 2:  return INPUT_2;
   case 3:  return INPUT_3;
   case 4:  return INPUT_ESTOP;
-  case 5:  return INPUT_PROBE;
+  case 5:  return INPUT_SPINDLE_PROBE;
+  case 6:  return INPUT_TOOL_PROBE;
   default: return IO_DISABLED;
   }
 }
@@ -349,7 +350,7 @@ io_type_t io_get_type(io_function_t function) {
   case INPUT_MOTOR_3_MAX: case INPUT_MOTOR_0_MIN: case INPUT_MOTOR_1_MIN:
   case INPUT_MOTOR_2_MIN: case INPUT_MOTOR_3_MIN:
   case INPUT_0: case INPUT_1: case INPUT_2: case INPUT_3:
-  case INPUT_ESTOP: case INPUT_PROBE:
+  case INPUT_ESTOP: case INPUT_SPINDLE_PROBE: case INPUT_TOOL_PROBE:
     return IO_TYPE_INPUT;
 
   case OUTPUT_0: case OUTPUT_1: case OUTPUT_2: case OUTPUT_3:

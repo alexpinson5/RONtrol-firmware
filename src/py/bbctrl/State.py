@@ -453,8 +453,10 @@ class State(object):
 
 
     def get_switch_id(self, switch):
+        # The following must match _decode_id() in avr/src/seek.c
         # TODO Support other input switches in CAMotics gcode/machine/PortType.h
-        if switch.lower() == 'probe': return 1
+        if switch.lower() == 'probe':      return 1   # INPUT_SPINDLE_PROBE
+        if switch.lower() == 'tool-probe': return 14  # INPUT_TOOL_PROBE
 
         axis, side = self._switch_side(switch)
         if axis is None: raise Exception('Unsupported switch "%s"' % switch)

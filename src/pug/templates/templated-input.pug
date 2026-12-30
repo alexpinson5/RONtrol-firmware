@@ -37,7 +37,7 @@ script#templated-input-template(type="text/x-template")
       :name="name", @change="change")
 
     input(v-if="template.type == 'float'", v-model.number="view", number,
-      :min="template.min", :max="template.max", :step="template.step || 'any'",
+      :min="min", :max="max", :step="template.step || 'any'",
       type="number", :name="name", @change="change")
 
     input(v-if="template.type == 'int' && !template.values", number,
