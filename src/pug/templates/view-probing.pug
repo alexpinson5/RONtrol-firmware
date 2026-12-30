@@ -43,12 +43,110 @@ script#view-probing-template(type="text/x-template")
         |  measuring tool lengths will live here.
       p.muted Coming soon
 
-    .placeholder-view(v-if="tab == 'toolsetter'")
-      .fa.fa-crosshairs
-      h1 Toolsetter Configuration
-      p Settings for the fixed tool setter used to measure tool lengths will
-        |  live here.
-      p.muted Coming soon
+    .probing-sections(v-if="tab == 'toolsetter'")
+      section.probing-section.toolsetter-position
+        h2 Toolsetter settings
+        p.help.
+          Where the tool setter sits, in machine coordinates, and how to
+          probe it.
+
+        admin-gate(v-if="!$root.admin")
+
+        .pure-form.pure-form-aligned(v-if="$root.admin")
+          .field-columns
+            fieldset
+              h3 Position
+              templated-input(name="enabled",
+                :model.sync="settings['toolsetter-enabled']",
+                :template="template.toolsetter['toolsetter-enabled']")
+
+              templated-input(v-for="name in position_settings", :name="name",
+                :model.sync="settings[key(name)]", :imperial="!metric",
+                :template="template.toolsetter[key(name)]")
+
+              button.pure-button(@click="position_from_machine",
+                :disabled="!has_machine_position",
+                title="Use the current machine X and Y position")
+                | Use machine X/Y
+
+            fieldset
+              h3 Probing
+              templated-input(v-for="name in probing_settings", :name="name",
+                :model.sync="settings[key(name)]", :imperial="!metric",
+                :template="template.toolsetter[key(name)]")
+
+          .actions
+            button.pure-button(:class="{'button-success': modified}",
+              :disabled="!modified", @click="save",
+              title="Save toolsetter settings") Save
+            span.help(v-if="modified") Save to use the new settings.
+
+      section.probing-section
+        h2 Spindle nose reference
+        p.help.
+          The machine Z at which the bare spindle nose triggers the tool
+          setter.  Tool lengths are measured from this reference, also shown
+          as T0 on the Offsets page.
+
+        .value-row
+          input.value-input(type="text", inputmode="decimal",
+            :value="format(reference)", :disabled="!idle",
+            @change="set_reference($event)")
+          span.units {{units}}
+
+          button.pure-button(@click="reference_from_machine",
+            :disabled="!idle || !has_machine_position",
+            title="Use the current machine Z position")
+            | Use machine Z
+            span.machine(v-if="has_machine_position")
+              |  ({{format(state.zp)}})
+
+        .actions
+          button.pure-button(@click="measure_nose",
+            :disabled="!can_measure_nose",
+            title="Measure the empty spindle on the toolsetter (M139)")
+            | Measure spindle nose
+
+      section.probing-section
+        h2 Toolsetter status
+
+        table.status-table
+          tr
+            th Toolsetter
+            td(:class="{unmet: !enabled}")
+              | {{enabled ? 'Enabled' : 'Disabled'}}
+          tr
+            th Input
+            td(:class="{unmet: !tool_probe_pins.length}")
+              span(v-if="tool_probe_pins.length")
+                | Pin {{tool_probe_pins.join(', ')}}
+              span(v-else)
+                | Not mapped, see #[a(href="#settings:io") Settings, I/O]
+          tr
+            th State
+            td {{tool_probe_state}}
+          tr
+            th Nose reference
+            td(:class="{unmet: !has_reference}")
+              span(v-if="has_reference") {{format(reference)}} {{units}}
+              span(v-else) Not set
+          tr
+            th Active tool
+            td(:class="{unmet: typeof tool == 'undefined'}")
+              span(v-if="typeof tool != 'undefined'")
+                | T{{tool}}, length {{format(tool_length)}} {{units}}
+              span(v-else) None, load one with T&lt;n&gt; M6
+
+        .actions
+          button.pure-button(@click="send('M138')", :disabled="!can_move",
+            title="Rise to safe Z, then move over the toolsetter (M138)")
+            | Move to toolsetter
+          button.pure-button(@click="send('M137')", :disabled="!can_measure",
+            title="Measure the active tool on the toolsetter (M137)")
+            | Measure tool
+
+        p.help.
+          M138 moves over the tool setter; M137 measures the active tool.
 
     .placeholder-view(v-if="tab == 'spindle'")
       .fa.fa-crosshairs
