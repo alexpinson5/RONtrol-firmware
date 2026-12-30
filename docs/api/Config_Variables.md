@@ -353,7 +353,7 @@ IO Map entries are indexed by letters.
 ### {index}function
 **Index:** ``abcdefghijklmnopq``  
 **Type:** string  
-**Enum:** ``disabled``, ``input-motor-0-max``, ``input-motor-1-max``, ``input-motor-2-max``, ``input-motor-3-max``, ``input-motor-0-min``, ``input-motor-1-min``, ``input-motor-2-min``, ``input-motor-3-min``, ``input-0``, ``input-1``, ``input-2``, ``input-3``, ``input-estop``, ``input-probe``, ``output-0``, ``output-1``, ``output-2``, ``output-3``, ``output-mist``, ``output-flood``, ``output-fault``, ``output-tool-enable``, ``output-tool-direction``, ``analog-0``, ``analog-1``, ``analog-2``, ``analog-3``  
+**Enum:** ``disabled``, ``input-motor-0-max``, ``input-motor-1-max``, ``input-motor-2-max``, ``input-motor-3-max``, ``input-motor-0-min``, ``input-motor-1-min``, ``input-motor-2-min``, ``input-motor-3-min``, ``input-0``, ``input-1``, ``input-2``, ``input-3``, ``input-estop``, ``input-spindle-probe``, ``output-0``, ``output-1``, ``output-2``, ``output-3``, ``output-mist``, ``output-flood``, ``output-fault``, ``output-tool-enable``, ``output-tool-direction``, ``analog-0``, ``analog-1``, ``analog-2``, ``analog-3``, ``input-tool-probe``  
 **Default:** ``disabled``  
 
 ### {index}mode

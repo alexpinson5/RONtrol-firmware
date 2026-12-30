@@ -303,7 +303,7 @@ Maximum switch input state.
 
 ## {index}w
 **Full name**: input  
-**Index:** ``0123ep``  
+**Index:** ``0123ept``  
 **Type:** integer  
 **Minimum:** 0  
 **Maximum:** 255  

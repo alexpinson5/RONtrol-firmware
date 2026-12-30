@@ -94,7 +94,7 @@ enum {
 
 #define AXES                     6 // number of axes
 #define MOTORS                   4 // number of motors on the board
-#define INS                      6 // number of supported pin outputs
+#define INS                      7 // number of supported pin outputs
 #define OUTS                    10 // number of supported pin outputs
 #define ANALOGS                  2 // number of supported analog inputs
 #define DIGITALS                 4 // number of supported digital inputs

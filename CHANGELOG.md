@@ -2,6 +2,11 @@ Buildbotics CNC Controller Firmware Changelog
 =============================================
 
 ## Unreleased
+  - Two probe inputs.  The existing probe input is now
+    ``input-spindle-probe``, still used by G38.2-G38.5, and a saved config
+    keeps its pin.  A new ``input-tool-probe`` is for a fixed tool setter.
+    Both firmware images and the controller software must be updated
+    together.
   - SD card image: the clock now sets itself from the network on a Pi 3 on a
     wired connection.  The Pi 3's Ethernet port is on USB and was named like
     a USB Wi-Fi adapter, so the network was never seen as up and time sync

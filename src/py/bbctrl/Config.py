@@ -38,6 +38,10 @@ from . import util
 __all__ = ['Config']
 
 
+# Old I/O function name -> current name
+IO_FUNCTION_RENAMES = {'input-probe': 'input-spindle-probe'}
+
+
 class Config(object):
     def __init__(self, ctrl):
         self.ctrl = ctrl
@@ -235,8 +239,8 @@ class Config(object):
                     upgrade_io(motor, side + '-switch', name)
 
             # Inputs
-            for name in ('estop', 'probe'):
-                upgrade_io(config['switches'], name, 'input-' + name)
+            upgrade_io(config['switches'], 'estop', 'input-estop')
+            upgrade_io(config['switches'], 'probe', 'input-spindle-probe')
 
             # Outputs
             for old, new in (('fault', 'fault'), ('load-1', 'mist'),
@@ -247,7 +251,18 @@ class Config(object):
             for name in ('tool-direction', 'tool-enable'):
                 upgrade_io(config['tool'], name + '-mode', 'output-' + name)
 
+        self._rename_io_functions(config)
+
         config['version'] = self.version
+
+
+    def _rename_io_functions(self, config: dict) -> None:
+        '''Carry renamed I/O functions over, so a mapped pin isn't dropped to
+        "disabled" for having an unknown name.  Runs on every load because
+        the rename isn't tied to a release.'''
+        for pin in config.get('io-map', []):
+            new = IO_FUNCTION_RENAMES.get(pin.get('function'))
+            if new is not None: pin['function'] = new
 
 
     def save(self, config):

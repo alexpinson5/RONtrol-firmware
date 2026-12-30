@@ -361,7 +361,7 @@ patternProperties:
     readOnly: true
     minimum: 0
     maximum: 0
-  ^[0123ep]w$:
+  ^[0123ept]w$:
     type: integer
     description: input - Digital input state.
     readOnly: true
