@@ -29,12 +29,18 @@
 #include "pwm.h"
 #include "huanyang.h"
 #include "vfd_spindle.h"
+#include "spindle_monitor.h"
+#include "modbus.h"
+#include "state.h"
+#include "rtc.h"
 #include "stepper.h"
 #include "config.h"
 #include "command.h"
 #include "exec.h"
 #include "estop.h"
 #include "util.h"
+
+#include <util/atomic.h>
 
 #include <math.h>
 
@@ -59,6 +65,11 @@ static struct {
   float inv_feed;
 
   spindle_type_t next_type;
+
+  float vfd_power;       // Last power sent to a VFD
+  spindle_fault_t fault; // Keeps a VFD stopped until spindle_stop()
+  spindle_monitor_t monitor;
+  uint32_t link_ok;      // Last time the VFD link was good
 
 } spindle = {
   .type = SPINDLE_TYPE_DISABLED,
@@ -89,12 +100,19 @@ static float _speed_to_power(float speed) {
 }
 
 
+static void _set_vfd_power(float power) {
+  spindle.vfd_power = power;
+  if (spindle.type == SPINDLE_TYPE_HUANYANG) huanyang_set(power);
+  else vfd_spindle_set(power);
+}
+
+
 static void _set_speed(float speed) {
   spindle.speed = speed;
 
   float power = _speed_to_power(speed);
 
-  if (estop_triggered()) power = 0;
+  if (estop_triggered() || spindle.fault) power = 0;
 
   switch (spindle.type) {
   case SPINDLE_TYPE_DISABLED: break;
@@ -106,8 +124,7 @@ static void _set_speed(float speed) {
     break;
   }
 
-  case SPINDLE_TYPE_HUANYANG: huanyang_set(power); break;
-  default: vfd_spindle_set(power); break;
+  default: _set_vfd_power(power); break;
   }
 }
 
@@ -209,7 +226,69 @@ void spindle_idle() {
 }
 
 
-void spindle_stop() {_set_speed(0);} // Only called when steppers have halted
+// Only called when steppers have halted
+void spindle_stop() {
+  spindle.fault = SPINDLE_FAULT_NONE;
+  _set_speed(0);
+}
+
+
+spindle_fault_t spindle_get_fault() {return spindle.fault;}
+
+
+static spindle_fault_t _detect_fault() {
+  if (spindle.type == SPINDLE_TYPE_DISABLED ||
+      spindle.type == SPINDLE_TYPE_PWM) return SPINDLE_FAULT_NONE;
+
+  const bool huanyang = spindle.type == SPINDLE_TYPE_HUANYANG;
+  uint32_t now;
+  float target;
+
+  // Both are written by interrupts
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    now = rtc_get_time();
+    target = spindle.vfd_power;
+  }
+
+  // Check these even when the spindle is off, to keep their times current
+  const bool stopped =
+    spindle_monitor_stopped(spindle.monitor, target, _get_power(),
+                            huanyang ? SPINDLE_HY_MIN_RATIO :
+                            SPINDLE_VFD_MIN_RATIO,
+                            SPINDLE_STOPPED_TIMEOUT, now);
+
+  const bool link_failed = modbus_failed();
+  if (!link_failed) spindle.link_ok = now;
+
+  if (!target) return SPINDLE_FAULT_NONE;
+
+  if (link_failed &&
+      (huanyang || SPINDLE_VFD_LINK_TIMEOUT <= now - spindle.link_ok))
+    return SPINDLE_FAULT_LINK;
+
+  // Some VFDs, or custom Modbus programs, never report their speed
+  if (stopped && (huanyang || vfd_spindle_speed_seen()))
+    return SPINDLE_FAULT_STOPPED;
+
+  return SPINDLE_FAULT_NONE;
+}
+
+
+/// Hold the machine if a VFD spindle quits while a program is running.  A
+/// fault while paused is caught when the program resumes.
+void spindle_callback() {
+  const spindle_fault_t fault = _detect_fault();
+  if (!fault) return;
+
+  // An interrupt may be pausing or ending the program
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    if (state_get() == STATE_RUNNING) {
+      spindle.fault = fault;
+      _set_vfd_power(0); // Or the VFD could restart by itself in the cut
+      state_spindle_hold();
+    }
+  }
+}
 
 
 void spindle_estop() {

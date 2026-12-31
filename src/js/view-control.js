@@ -190,6 +190,14 @@ module.exports = {
     },
 
 
+    // The controller refuses to resume after these, only stop works
+    spindle_fault() {
+      return this.is_holding &&
+        (this.pause_reason == 'Spindle stopped unexpectedly' ||
+         this.pause_reason == 'Spindle connection lost')
+    },
+
+
     can_mdi() {return this.is_idle || this.state.cycle == 'mdi'},
 
 

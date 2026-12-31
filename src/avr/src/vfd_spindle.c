@@ -281,6 +281,7 @@ static struct {
   uint16_t max_freq;
   bool user_multi_write;
   float actual_power;
+  bool speed_seen; // Has reported a speed other than zero
   uint16_t status;
 
   uint32_t wait;
@@ -393,6 +394,8 @@ static void _modbus_cb(bool ok, uint16_t addr, uint16_t value) {
 
   default: break;
   }
+
+  if (vfd.actual_power) vfd.speed_seen = true;
 
   // Next
   _next_reg();
@@ -522,6 +525,7 @@ void vfd_spindle_set(float power) {
 
 
 float vfd_spindle_get() {return vfd.actual_power;}
+bool vfd_spindle_speed_seen() {return vfd.speed_seen;}
 uint16_t vfd_get_status() {return vfd.status;}
 
 

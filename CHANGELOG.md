@@ -7,6 +7,14 @@ Buildbotics CNC Controller Firmware Changelog
     every tool, so the control prompts and runs its tool-change GCode.
     Before, the first tool was only a comment, and tools marked for manual
     change paused without running that GCode.
+  - A program is now held if a VFD spindle stops by itself or stops answering
+    over RS485.  Before, the machine kept moving with the spindle stopped.
+    The spindle is told to stop, so it cannot restart in the cut, and the
+    program cannot be resumed, only stopped.  A Huanyang counts as stopped
+    after 2 seconds under half the commanded speed; other VFDs only when
+    nearly stopped, and only if they report their speed.  PWM spindles are not
+    checked.  Both the AVR firmware and the controller software must be
+    updated together.
 
 ## v3.1.0
   - Two probe inputs.  The existing probe input is now
