@@ -1,6 +1,13 @@
 Buildbotics CNC Controller Firmware Changelog
 =============================================
 
+## Unreleased
+  - Fusion 360 posts for milling and jet cutting, in ``posts/fusion360``,
+    based on the Buildbotics posts.  The mill post now outputs ``T<n> M6`` for
+    every tool, so the control prompts and runs its tool-change GCode.
+    Before, the first tool was only a comment, and tools marked for manual
+    change paused without running that GCode.
+
 ## v3.1.0
   - Two probe inputs.  The existing probe input is now
     ``input-spindle-probe``, still used by G38.2-G38.5, and a saved config
